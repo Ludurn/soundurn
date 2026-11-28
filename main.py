@@ -417,24 +417,21 @@ async def unmute(inter):
     await send_view(inter, message, delete_after=15.0)
 
 
+@bot.slash_command(name="deafen", description="Deafens the selected users")
+async def deafen(inter):
+    if not inter.permissions.deafen_members:
+        await send_ephemeral(
+            inter, "*You don't have the permission to deafen members ¯\\\\(ツ)/¯*"
+        )
+        return
+
+    message = await process_voice_action(inter, "deafen", "deafened")
+
+    await send_view(inter, message, delete_after=15.0)
+
+
 @bot.event
 async def on_message(message):
-
-    if message.content.startswith("$deafen"):
-        if not message.mentions:
-            await message.channel.send(
-                "*Nobody was deafen, you need to mention someone ._.*"
-            )
-        for member in message.mentions:
-            if member.voice and member.voice.channel:
-                await member.edit(deafen=True)
-                await message.channel.send(
-                    f"_**{member.display_name}** has been deafened :x_"
-                )
-            else:
-                await message.channel.send(
-                    f"_{member.display_name} is not in a voice channel T-T_"
-                )
 
     if message.content.startswith("$undeafen"):
         if not message.mentions:
