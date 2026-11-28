@@ -166,6 +166,10 @@ async def handle_action(inter, selected_users, action):
                 already_applied = member_vc.mute and member_vc.deaf
                 edit_options = {"mute": True, "deafen": True}
 
+            case "unsilence":
+                already_applied = not member_vc.mute and not member_vc.deaf
+                edit_options = {"mute": False, "deafen": False}
+
             case "mute":
                 already_applied = member_vc.mute
                 edit_options = {"mute": True}
@@ -460,25 +464,21 @@ async def silence(inter):
     await send_view(inter, message, delete_after=15.0)
 
 
+@bot.slash_command(name="unsilence", description="Unsilences the selected users")
+async def unsilence(inter):
+    if not inter.permissions.mute_members or not inter.permissions.deafen_members:
+        await send_ephemeral(
+            inter, "*You don't have the permission to unsilence members ¯\\\\(ツ)/¯*"
+        )
+        return
+
+    message = await process_voice_action(inter, "unsilence", "unsilenced")
+
+    await send_view(inter, message, delete_after=15.0)
+
+
 @bot.event
 async def on_message(message):
-
-    if message.content.startswith("$unsilence"):
-        if not message.mentions:
-            await message.channel.send(
-                "*Nobody was unsilenced, you need to mention someone ._.*"
-            )
-        for member in message.mentions:
-            if member.voice and member.voice.channel:
-                await member.edit(mute=False)
-                await member.edit(deafen=False)
-                await message.channel.send(
-                    f"_**{member.display_name}** has been unsilenced :0_"
-                )
-            else:
-                await message.channel.send(
-                    f"_**{member.display_name}** is not in voice channel T-T_"
-                )
 
     if message.content.startswith("$con"):
         if not message.author.voice:
