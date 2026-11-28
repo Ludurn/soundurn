@@ -497,13 +497,22 @@ async def connect(inter):
         await send_ephemeral(inter, "*Connected to a voice channel (-v-)*")
 
 
+@bot.slash_command(name="disconnect", description="Disconnects from a voice channel")
+async def disconnect(inter):
+    bot_voice = inter.guild.voice_client
+
+    if bot_voice:
+        if bot_voice.is_connected():
+            await bot_voice.disconnect()
+            await send_ephemeral(inter, "*Disconnected from a voice channel (-v-)*")
+    else:
+        await send_ephemeral(
+            inter, "*The bot is already not connected to a voice channel 0-0*"
+        )
+
+
 @bot.event
 async def on_message(message):
-
-    vClient = message.author.voice.channel
-    if message.content.startswith("$dcon") and vClient and vClient.is_connected():
-        vClient.stop()
-        await vClient.disconnect()
 
     if message.content.startswith("$help"):
         await message.channel.send(
