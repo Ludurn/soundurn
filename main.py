@@ -477,23 +477,30 @@ async def unsilence(inter):
     await send_view(inter, message, delete_after=15.0)
 
 
+@bot.slash_command(name="connect", description="Connects to a voice channel")
+async def connect(inter):
+    user_voice = inter.user.voice
+    if user_voice is None or not user_voice.channel:
+        await send_ephemeral(
+            inter, "*You must be in a voice channel to request a connection 'v'*"
+        )
+        return
+
+    bot_voice = inter.guild.voice_client
+
+    if bot_voice:
+        if bot_voice.channel.id != user_voice.channel.id:
+            await bot_voice.move_to(user_voice.channel)
+            await send_ephemeral(inter, "*Moved to a voice channel (-v-)*")
+    else:
+        bot_voice = await user_voice.channel.connect()
+        await send_ephemeral(inter, "*Connected to a voice channel (-v-)*")
+
+
 @bot.event
 async def on_message(message):
 
-    if message.content.startswith("$con"):
-        if not message.author.voice:
-            await message.channel.send(
-                "*You must be in a voice channel to play the sound 'v'*"
-            )
-            return
-        vChannel = message.author.voice.channel
-        if message.guild.voice_client:
-            vClient = message.guild.voice_client
-            if vClient.channel != vChannel:
-                await vClient.move_to(vChannel)
-        else:
-            vClient = await vChannel.connect()
-
+    vClient = message.author.voice.channel
     if message.content.startswith("$dcon") and vClient and vClient.is_connected():
         vClient.stop()
         await vClient.disconnect()
