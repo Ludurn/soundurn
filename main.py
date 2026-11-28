@@ -178,6 +178,10 @@ async def handle_action(inter, selected_users, action):
                 already_applied = member_vc.deaf
                 edit_options = {"deafen": True}
 
+            case "undeafen":
+                already_applied = not member_vc.deaf
+                edit_options = {"deafen": False}
+
             case _:
                 raise ValueError(f"Unsupported action: {action}")
 
@@ -430,24 +434,21 @@ async def deafen(inter):
     await send_view(inter, message, delete_after=15.0)
 
 
+@bot.slash_command(name="undeafen", description="Undeafens the selected users")
+async def undeafen(inter):
+    if not inter.permissions.deafen_members:
+        await send_ephemeral(
+            inter, "*You don't have the permission to undeafen members ¯\\\\(ツ)/¯*"
+        )
+        return
+
+    message = await process_voice_action(inter, "undeafen", "undeafened")
+
+    await send_view(inter, message, delete_after=15.0)
+
+
 @bot.event
 async def on_message(message):
-
-    if message.content.startswith("$undeafen"):
-        if not message.mentions:
-            await message.channel.send(
-                "*Nobody was undeafened, you need to mention someone ._.*"
-            )
-        for member in message.mentions:
-            if member.voice and member.voice.channel:
-                await member.edit(deafen=False)
-                await message.channel.send(
-                    f"_**{member.display_name}** has been undeafened :0_"
-                )
-            else:
-                await message.channel.send(
-                    f"_**{member.display_name}** is not in a voice channel T-T_"
-                )
 
     if message.content.startswith("$silence"):
         if not message.mentions:
