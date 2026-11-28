@@ -187,6 +187,43 @@ async def handle_action(inter, selected_users, action):
     return result
 
 
+async def process_voice_action(inter, action, result_text):
+    view = UserPicker()
+    await send_view(
+        inter,
+        f"Select the users to be {result_text}:",
+        view,
+        ephemeral=True,
+        delete_after=30.0,
+    )
+    await view.wait()
+
+    if len(view.selected_users) <= 0:
+        await send_view(
+            inter,
+            f"*Nobody was {result_text}, you must specify a user -_-*",
+            delete_after=5.0,
+        )
+        return
+
+    result = await handle_action(inter, view.selected_users, action)
+
+    message = ""
+
+    if result["applied"]:
+        message += (
+            f"*Users that have been {result_text}:*\n{'\n'.join(result['applied'])}"
+        )
+
+    if result["except"]:
+        message += f"\n\n*Users that need to be in a voice channel to be {result_text}:*\n{'\n'.join(result['except'])}"
+
+    if result["already"]:
+        message += f"\n\n*Users that were already {result_text}:*\n{'\n'.join(result['already'])}"
+
+    return message
+
+
 @bot.event
 async def on_ready():
     print(f"Logged on as {bot.user}")
@@ -358,32 +395,7 @@ async def mute(inter):
         )
         return
 
-    view = UserPicker()
-    await send_view(
-        inter, "Select the users to be muted:", view, ephemeral=True, delete_after=30.0
-    )
-    await view.wait()
-
-    if len(view.selected_users) <= 0:
-        await send_view(
-            inter, "*Nobody was muted, you must specify a user -_-*", delete_after=5.0
-        )
-        return
-
-    result = await handle_action(inter, view.selected_users, "mute")
-
-    message = ""
-
-    if result["applied"]:
-        message += f"*Users that have been muted:*\n{'\n'.join(result['applied'])}"
-
-    if result["except"]:
-        message += f"\n\n*Users that need to be in a voice channel to be muted:*\n{'\n'.join(result['except'])}"
-
-    if result["already"]:
-        message += (
-            f"\n\n*Users that were already muted:*\n{'\n'.join(result['already'])}"
-        )
+    message = await process_voice_action(inter, "mute", "muted")
 
     await send_view(inter, message, delete_after=15.0)
 
